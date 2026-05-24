@@ -1,6 +1,7 @@
 from pathlib import Path
 
 from environs import Env
+from environs.exceptions import EnvError
 
 
 ROOT_PATH = Path(__file__).parent
@@ -8,7 +9,11 @@ DATA_PATH = ROOT_PATH / "data"
 
 class GeminiApiKey():
     def __init__(self) -> None:
-        self.__key = self._load_key()
+        self._key = None
+        try:
+            self._key = self._load_key()
+        except EnvError:
+            pass
 
     def _load_key(self) -> None:
         env = Env()
@@ -18,4 +23,4 @@ class GeminiApiKey():
 
     @property
     def key(self):
-        return self.__key
+        return self._key
