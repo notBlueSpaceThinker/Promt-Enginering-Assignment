@@ -4,6 +4,7 @@ from typing import Literal
 
 import pandas as pd
 from google import genai
+from google.genai.errors import ServerError
 from google.genai.types import GenerateContentResponse
 
 from config import DATA_PATH, ROOT_PATH, GeminiApiKey
@@ -106,12 +107,16 @@ class ModelPipeline():
                     "Не пиши никаких дополнительных объяснений.\n"
                 )
             for fact in facts:
-                respone = make_request(
-                    self._client,
-                    model = model,
-                    prompt=f"{zero_shot_prompt}\nФакт: {fact}"
-                )
-                zero_shot_responses.append(respone.text)
+                try:
+                    response = make_request(
+                        self._client,
+                        model = model,
+                        prompt=f"{zero_shot_prompt}\nФакт: {fact}"
+                    )
+                except ServerError:
+                    self._context_manager.safe_response_data(model, responses_df)
+                    return responses_df
+                zero_shot_responses.append(response.text)
             responses_df["zero-shot"] = zero_shot_responses
 
         if "few-shot" in self.prompt_tecniques:
@@ -127,15 +132,19 @@ class ModelPipeline():
                 "Пример 3:\n"
                 "Факт: Столица Франции — Париж.\n"
                 "Ответ: Правда\n"
-                "Теперь проверь этот факт и ответь только одним словом:\n"
+                "Теперь проверь этот факт и ответь только одним словом правда или ложь:\n"
             )
             for fact in facts:
-                respone = make_request(
-                    self._client,
-                    model = model,
-                    prompt=f"{few_shot_prompt}\nФакт: {fact}"
-                )
-                few_shot_responses.append(respone.text)
+                try:
+                    response = make_request(
+                        self._client,
+                        model = model,
+                        prompt=f"{few_shot_prompt}\nФакт: {fact}"
+                    )
+                except ServerError:
+                    self._context_manager.safe_response_data(model, responses_df)
+                    return responses_df
+                few_shot_responses.append(response.text)
             responses_df["few-shot"] = few_shot_responses
 
         if "chain-of-thought" in self.prompt_tecniques:
@@ -147,11 +156,15 @@ class ModelPipeline():
                 "После напиши одним словом о факте: правда или ложь.\n"
             )
             for fact in facts:
-                response = make_request(
-                    self._client,
-                    model=model,
-                    prompt=f"{chain_thought_prompt}\nФакт: {fact}"
-                )
+                try:
+                    response = make_request(
+                        self._client,
+                        model = model,
+                        prompt=f"{chain_thought_prompt}\nФакт: {fact}"
+                    )
+                except ServerError:
+                    self._context_manager.safe_response_data(model, responses_df)
+                    return responses_df
                 chain_thought_responses.append(response.text)
             responses_df["chain-of-thought"] = chain_thought_responses
 
@@ -160,7 +173,7 @@ class ModelPipeline():
 
 
 
-def make_request(client: genai.Client, model: str, prompt: str, sleep_time: int = 15) -> GenerateContentResponse:
+def make_request(client: genai.Client, model: str, prompt: str, sleep_time: int = 25) -> GenerateContentResponse:
     """_summary_
 
     Args:
@@ -186,7 +199,8 @@ def main():
 
     manager = ContextManager()
     pipeline = ModelPipeline(manager, ["zero-shot", "chain-of-thought", "few-shot"])
-    data = manager.load_response_data("gemini-2.5-flash")
+    pipeline.run("gemini-3.5-flash", 1)
+    data = manager.load_response_data("gemini-3.5-flash")
     print(data)
 
 
