@@ -9,7 +9,7 @@ The project focuses on the authomatic requesting the Gemini API and injecting di
 └── main.py # Entrypoint for program (Contain the pipeline classes)
 ```
 
-##### Project Setup and Environment Preporation
+##### Project Setup and Environment Preparation
 Clone the repo
 ```
 git clone https://github.com/notBlueSpaceThinker/Promt-Enginering-Assignment
